@@ -9,13 +9,15 @@
 
 ## 方式一：通过 Git 仓库安装（推荐）
 
-在 WorkBuddy 左侧打开 **插件** 页面，点右上角 **+**，输入以下仓库地址添加市场：
+在 WorkBuddy 左侧打开 **插件** 页面，点右上角 **+**，在「市场源」输入框填写 GitHub 简写：
 
 ```text
-https://github.com/Drivpe/workbuddy-kingdee-knowledge
+Drivpe/workbuddy-kingdee-knowledge
 ```
 
-确认添加后，在插件列表中找到「金蝶云社区检索」，点击 **安装** 并 **启用**。重启或刷新 WorkBuddy 后，直接问金蝶产品问题即可，例如：“星空旗舰版凭证审核怎么配置？”
+（该输入框的 GitHub 格式是 `owner/repo` 简写；不要填成普通网页链接 `https://github.com/...`，那会被当成 ZIP 地址而失败。）
+
+确认添加后，切换到新出现的 `workbuddy-kingdee-knowledge` 市场标签，找到「金蝶云社区检索」，点击 **安装** 并 **启用**。重启或刷新 WorkBuddy 后，直接问金蝶产品问题即可，例如：“星空旗舰版凭证审核怎么配置？”
 
 使用 WorkBuddy Code CLI 的同事也可以：
 
