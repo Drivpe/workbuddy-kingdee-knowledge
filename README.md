@@ -21,7 +21,7 @@ https://github.com/Drivpe/workbuddy-kingdee-knowledge
 
 ```text
 /plugin marketplace add Drivpe/workbuddy-kingdee-knowledge
-/plugin install kingdee-knowledge@kingdee-knowledge-market
+/plugin install kingdee-knowledge@workbuddy-kingdee-knowledge
 /reload-plugins
 ```
 
