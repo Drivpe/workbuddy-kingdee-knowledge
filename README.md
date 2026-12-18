@@ -1,5 +1,22 @@
 # workbuddy-kingdee-knowledge
 
+## 让 AI 帮忙安装（复制下面提示词发给 WorkBuddy）
+
+```text
+请帮我在本机 WorkBuddy 安装「金蝶云社区检索」插件，来源仓库：https://github.com/Drivpe/workbuddy-kingdee-knowledge
+
+请直接动手完成，不要只给我教程：
+1. 先检查本机 Node.js 版本是否 >= 22、npx 是否可用；不满足就告诉我如何安装。
+2. 读取仓库 README 的安装说明，结合当前 WorkBuddy 版本选择可行方式：
+   - 如果本机有 WorkBuddy Code CLI（codebuddy 命令），执行：
+     codebuddy plugin marketplace add Drivpe/workbuddy-kingdee-knowledge
+     codebuddy plugin install kingdee-knowledge@workbuddy-kingdee-knowledge
+     然后提醒我重启 WorkBuddy。
+   - 否则按 README「方式一」安装：MCP 服务名 kingdee-knowledge，命令 npx，参数 -y github:Drivpe/dsh-kingdee-knowledge，环境变量 KINGDEE_DEFAULT_PRODUCT_ID=93、KINGDEE_CACHE_TTL_S=120、KINGDEE_READ_MAX_CHARS=16000；并安装技能 kingdee-knowledge（SKILL.md）。
+3. 需要我手动点击界面时，请停下并明确告诉我点哪里、填什么；不要删除或修改我已有的其他插件、技能和连接器配置。
+4. 安装完成后调用 kingdee_search 检索“凭证审核”验证（或运行 MCP 验证 tools/list 含 kingdee_search、kingdee_read），并告诉我启用了哪些工具和技能。
+```
+
 金蝶云社区检索 WorkBuddy 插件分享仓库，包含插件 `kingdee-knowledge`（展示名「金蝶云社区检索」）。
 
 - 功能：提供 `kingdee_search`、`kingdee_read` 两个 MCP 工具，以及 `kingdee-knowledge` 检索规范技能。
