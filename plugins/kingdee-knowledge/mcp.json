@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "kingdee-knowledge": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:Drivpe/dsh-kingdee-knowledge"
+      ],
+      "env": {
+        "KINGDEE_DEFAULT_PRODUCT_ID": "93",
+        "KINGDEE_CACHE_TTL_S": "120",
+        "KINGDEE_READ_MAX_CHARS": "16000"
+      }
+    }
+  }
+}

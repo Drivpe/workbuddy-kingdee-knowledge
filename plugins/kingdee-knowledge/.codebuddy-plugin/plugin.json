@@ -1,0 +1,50 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kingdee-knowledge",
+  "version": "1.0.0",
+  "description": "金蝶云社区检索与全文读取：打包 kingdee_search / kingdee_read 两个 MCP 工具与 kingdee-knowledge 检索规范技能，零账号、无需授权。",
+  "author": {
+    "name": "Drivpe",
+    "url": "https://github.com/Drivpe"
+  },
+  "repository": "https://github.com/Drivpe/dsh-kingdee-knowledge",
+  "homepage": "https://github.com/Drivpe/dsh-kingdee-knowledge",
+  "license": "MIT",
+  "keywords": [
+    "kingdee",
+    "金蝶",
+    "knowledge",
+    "search",
+    "mcp"
+  ],
+  "extensions": {
+    "ai.workbuddy": {
+      "schemaVersion": "1.0.0",
+      "display": {
+        "displayName": {
+          "zh": "金蝶云社区检索",
+          "en": "Kingdee Community Search"
+        },
+        "description": {
+          "zh": "为 AI 提供金蝶云社区检索（kingdee_search）、全文读取（kingdee_read）与检索规范 skill，带内存缓存。",
+          "en": "Provides kingdee_search, kingdee_read and the kingdee-knowledge skill for searching the Kingdee Cloud community, with in-memory caching."
+        }
+      },
+      "connectors": [
+        {
+          "id": "kingdee-knowledge.kingdee-knowledge",
+          "name": "kingdee-knowledge",
+          "displayName": {
+            "zh": "金蝶云社区检索",
+            "en": "Kingdee Community Knowledge"
+          },
+          "description": {
+            "zh": "金蝶云社区官方知识、问答与文章的检索和全文读取（本地 MCP 服务，无需授权）",
+            "en": "Search and read Kingdee Cloud community knowledge, Q&A and articles (local MCP server, no authorization required)"
+          },
+          "provider": "kingdee-cloud"
+        }
+      ]
+    }
+  }
+}
