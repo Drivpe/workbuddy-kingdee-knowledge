@@ -3,18 +3,17 @@
 ## 让 AI 帮忙安装（复制下面提示词发给 WorkBuddy）
 
 ```text
-请帮我在本机 WorkBuddy 安装「金蝶云社区检索」插件，来源仓库：https://github.com/Drivpe/workbuddy-kingdee-knowledge
+请全自动帮我在本机 WorkBuddy 安装「金蝶云社区检索」插件（kingdee-knowledge），来源仓库：https://github.com/Drivpe/workbuddy-kingdee-knowledge
 
-请直接动手完成，不要只给我教程：
-1. 先检查本机 Node.js 版本是否 >= 22、npx 是否可用；不满足就告诉我如何安装。
-2. 读取仓库 README 的安装说明，结合当前 WorkBuddy 版本选择可行方式：
-   - 如果本机有 WorkBuddy Code CLI（codebuddy 命令），执行：
-     codebuddy plugin marketplace add Drivpe/workbuddy-kingdee-knowledge
-     codebuddy plugin install kingdee-knowledge@workbuddy-kingdee-knowledge
-     然后提醒我重启 WorkBuddy。
-   - 否则按 README「方式一」安装：MCP 服务名 kingdee-knowledge，命令 npx，参数 -y github:Drivpe/dsh-kingdee-knowledge，环境变量 KINGDEE_DEFAULT_PRODUCT_ID=93、KINGDEE_CACHE_TTL_S=120、KINGDEE_READ_MAX_CHARS=16000；并安装技能 kingdee-knowledge（SKILL.md）。
-3. 需要我手动点击界面时，请停下并明确告诉我点哪里、填什么；不要删除或修改我已有的其他插件、技能和连接器配置。
-4. 安装完成后调用 kingdee_search 检索“凭证审核”验证（或运行 MCP 验证 tools/list 含 kingdee_search、kingdee_read），并告诉我启用了哪些工具和技能。
+全程由你自动完成，不要让我手动点击界面，也不要中途问我；只有缺少 Node.js 且无法自动安装时才告诉我阻塞原因。
+1. 检查本机 Node.js 版本是否 >= 22、npx 是否可用。
+2. 优先用本机 WorkBuddy Code CLI 安装并启用：找到 codebuddy 命令（PATH 里没有就找 WorkBuddy 安装目录下 resources/app.asar.unpacked/cli/bin/codebuddy），依次执行：
+   plugin marketplace add Drivpe/workbuddy-kingdee-knowledge
+   plugin install kingdee-knowledge@workbuddy-kingdee-knowledge
+3. 如果 CLI 方式不可用，就用 WorkBuddy 内置的 plugin-creator 技能全自动安装：把仓库克隆到临时目录，将 plugins/kingdee-knowledge 复制到 ~/.workbuddy/plugins/marketplaces/workbuddy-plugins-local/kingdee-knowledge，运行内置 plugin-creator 的 register_plugin.py 注册并启用；确保 ~/.workbuddy/settings.json 的 enabledPlugins 中有 "kingdee-knowledge@workbuddy-plugins-local": true。非 Windows 系统路径按实际配置目录调整。
+4. 修改任何已有配置前先备份；不要删除我已有的插件、技能和连接器。
+5. 验证 MCP 服务（npx -y github:Drivpe/dsh-kingdee-knowledge）的 tools/list 包含 kingdee_search、kingdee_read，并实际调用 kingdee_search 搜索“凭证审核”确认返回结果。
+6. 完成后只汇报：使用的安装方式、插件/连接器/技能是否已启用、验证结果，以及是否需要重启 WorkBuddy。
 ```
 
 金蝶云社区检索 WorkBuddy 插件分享仓库，包含插件 `kingdee-knowledge`（展示名「金蝶云社区检索」）。
