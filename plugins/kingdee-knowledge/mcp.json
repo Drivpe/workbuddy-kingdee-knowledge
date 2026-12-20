@@ -3,11 +3,8 @@
   "mcpServers": {
     "kingdee-knowledge": {
       "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "github:Drivpe/dsh-kingdee-knowledge"
-      ],
+      "command": "node",
+      "args": ["${CODEBUDDY_PLUGIN_ROOT}/server/mcp.mjs"],
       "env": {
         "KINGDEE_DEFAULT_PRODUCT_ID": "93",
         "KINGDEE_CACHE_TTL_S": "120",

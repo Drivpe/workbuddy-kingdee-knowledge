@@ -1,0 +1,205 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { clearCache, composeUrl, html2text, read, search } from '../plugins/kingdee-knowledge/server/core.mjs'
+
+const okJson = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body })
+
+test('search preserves route order, merges question answers, and picks adopted long URL', async () => {
+  clearCache()
+  const urls = []
+  const fakeFetch = async (url) => {
+    urls.push(url)
+    if (url.includes('text=kw1')) {
+      return okJson({
+        content: [
+          { 'entity-type': 'Answer', id: 'A1', questionId: 'Q1', isAdopt: 'false',
+            highlight: { 'question.title': '<em>BOM</em> 报错' }, question: { id: 'Q1', answers: 2, description: '<p>正文</p>' } },
+          { 'entity-type': 'Knowledge', knowledgeId: 'K1', title: '知识文档', summary: '<b>摘要</b>', classifies: [{ name: '星空旗舰版' }] },
+        ],
+      })
+    }
+    return okJson({
+      content: [
+        { 'entity-type': 'Answer', id: 'A2', questionId: 'Q1', isAdopt: 'true',
+          highlight: { 'question.title': 'BOM 报错' }, question: { id: 'Q1', answers: 3 } },
+      ],
+    })
+  }
+  const res = await search(['kw1', 'kw2'], { fetch: fakeFetch, cacheTtlS: 0 })
+  assert.equal(res.product, 93)
+  assert.ok(urls[0].includes('productIds%5B0%5D=93'))
+  assert.deepEqual(res.results.map(r => `${r.type}:${r.id}`), ['question:Q1', 'knowledge:K1'])
+  assert.equal(res.results[0].adopted, true)
+  assert.equal(res.results[0].answersCount, 3)
+  assert.equal(res.results[0].url, 'https://vip.kingdee.com/questions/Q1/answers/A2')
+  assert.equal(res.results[1].url, 'https://vip.kingdee.com/knowledge/K1')
+})
+
+test('search product=0 omits productIds[0]', async () => {
+  clearCache()
+  let seenUrl = ''
+  await search(['test'], {
+    product: 0, cacheTtlS: 0,
+    fetch: async (url) => { seenUrl = url; return okJson({ content: [] }) },
+  })
+  assert.equal(seenUrl.includes('productIds'), false)
+})
+
+test('search rejects >100 char keyword, >7 keywords, and fake-200 errorCode (including 0)', async () => {
+  clearCache()
+  await assert.rejects(() => search(['a'.repeat(101)], { fetch: async () => okJson({}) }), /QueryTooLong/)
+  await assert.rejects(
+    () => search(['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8'], { fetch: async () => okJson({ content: [] }) }),
+    /TooManyKeywords/,
+  )
+  // Duplicate keywords collapsing to <= 7 should still pass
+  const deduped = await search(['k1', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'], {
+    cacheTtlS: 0, fetch: async () => okJson({ content: [] }),
+  })
+  assert.equal(deduped.keywords.length, 7)
+  await assert.rejects(
+    () => search(['ok'], { cacheTtlS: 0, fetch: async () => okJson({ errorCode: 409, message: 'too long' }) }),
+    /UpstreamError 409/,
+  )
+  await assert.rejects(
+    () => search(['zero'], { cacheTtlS: 0, fetch: async () => okJson({ errorCode: 0, message: 'falsy code' }) }),
+    /UpstreamError 0/,
+  )
+})
+
+test('search partial failure preserves succeeded routes and reports errors', async () => {
+  clearCache()
+  const res = await search(['good', 'bad'], {
+    cacheTtlS: 0,
+    fetch: async (url) => url.includes('bad')
+      ? okJson({ errorCode: 500, message: 'boom' })
+      : okJson({ content: [{ 'entity-type': 'Article', id: 'AR1', title: '文章标题' }] }),
+  })
+  assert.equal(res.results.length, 1)
+  assert.equal(res.results[0].url, 'https://vip.kingdee.com/article/AR1')
+  assert.equal(res.errors?.length, 1)
+  assert.equal(res.errors[0].keyword, 'bad')
+})
+
+test('read question sorts adopted first, expands details, and clips by maxChars', async () => {
+  clearCache()
+  const fakeFetch = async (url) => {
+    if (url.endsWith('/api/questions/Q9')) {
+      return okJson({ title: '问答标题', description: '<p>问题描述</p>', isSolved: true, answers: 2 })
+    }
+    if (url.includes('/api/questions/Q9/answers')) {
+      return okJson({
+        content: [
+          { id: 'A1', isAdopt: 'false', summary: '普通回答' },
+          { id: 'A2', isAdopt: 'true', summary: '短' },
+        ],
+      })
+    }
+    if (url.endsWith('/api/answers/A2')) {
+      return okJson({ id: 'A2', isAdopt: 'true', content: '<p>采纳回答完整正文内容</p>' })
+    }
+    return okJson({ errorCode: 500, message: 'detail fail' })
+  }
+  const res = await read('Q9', 'question', { fetch: fakeFetch, cacheTtlS: 0 })
+  assert.equal(res.url, 'https://vip.kingdee.com/questions/Q9/answers/A2')
+  assert.equal(res.answers[0].id, 'A2')
+  assert.equal(res.answers[0].contentText, '采纳回答完整正文内容')
+  assert.equal(res.truncated, 'upstream_error')
+  assert.match(res.answersError, /UpstreamError 500/)
+
+  const clipped = await read('Q9', 'question', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 120 })
+  assert.equal(clipped.charTruncated, true)
+})
+
+test('read question preserves question and bestAnswer when page-1 answers fetch fails', async () => {
+  clearCache()
+  const fakeFetch = async (url) => {
+    if (url.endsWith('/api/questions/Q10')) {
+      return okJson({
+        title: '回答页失败测试',
+        description: '<p>问题正文</p>',
+        isSolved: true,
+        answers: 4,
+        bestAnswer: [{ id: 'B1', isAdopt: 'true', content: '<p>最佳回答</p>' }],
+      })
+    }
+    return okJson({ errorCode: 503, message: 'answers unavailable' })
+  }
+  const res = await read('Q10', 'question', { fetch: fakeFetch, cacheTtlS: 0 })
+  assert.equal(res.title, '回答页失败测试')
+  assert.equal(res.contentText, '问题正文')
+  assert.equal(res.bestAnswer?.id, 'B1')
+  assert.equal(res.url, 'https://vip.kingdee.com/questions/Q10/answers/B1')
+  assert.deepEqual(res.answers, [])
+  assert.equal(res.truncated, 'upstream_error')
+  assert.match(res.answersError, /UpstreamError 503/)
+})
+
+test('read supports knowledge and article kinds with charTruncated', async () => {
+  clearCache()
+  const fakeFetch = async (url) => {
+    if (url.endsWith('/knowledgeapi/knowledge/K1')) {
+      return okJson({
+        title: '知识标题',
+        content: `<p>${'正文内容'.repeat(50)}</p>`,
+        products: [{ name: '星空旗舰版' }],
+        updatedAt: '2026-01-01',
+      })
+    }
+    if (url.endsWith('/api/articles/AR1')) {
+      return okJson({
+        title: '文章标题',
+        content: '<p>社区文章正文</p>',
+        classifies: [{ name: '苍穹' }],
+        updatedAt: '2026-01-02',
+      })
+    }
+    throw new Error(`unexpected url: ${url}`)
+  }
+  const k = await read('K1', 'knowledge', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 80 })
+  assert.equal(k.type, 'knowledge')
+  assert.equal(k.url, 'https://vip.kingdee.com/knowledge/K1')
+  assert.deepEqual(k.products, ['星空旗舰版'])
+  assert.equal(k.charTruncated, true)
+  assert.ok(k.contentText.length <= 80)
+
+  const a = await read('AR1', 'article', { fetch: fakeFetch, cacheTtlS: 0 })
+  assert.equal(a.type, 'article')
+  assert.equal(a.url, 'https://vip.kingdee.com/article/AR1')
+  assert.equal(a.contentText, '社区文章正文')
+  assert.deepEqual(a.products, ['苍穹'])
+  assert.equal(a.charTruncated, undefined)
+})
+
+test('in-memory cache deduplicates concurrent calls, caches hits, and skips failures', async () => {
+  clearCache()
+  let calls = 0
+  const slowOk = async () => {
+    calls++
+    await new Promise(r => setTimeout(r, 15))
+    return okJson({ content: [{ 'entity-type': 'Knowledge', knowledgeId: 'K7', title: 'T' }] })
+  }
+  const [a, b] = await Promise.all([
+    search(['same'], { fetch: slowOk, cacheTtlS: 120 }),
+    search(['same'], { fetch: slowOk, cacheTtlS: 120 }),
+  ])
+  const c = await search(['same'], { fetch: slowOk, cacheTtlS: 120 })
+  assert.equal(calls, 1)
+  assert.deepEqual(a, b)
+  assert.deepEqual(b, c)
+
+  let failCalls = 0
+  const flaky = async () => {
+    failCalls++
+    if (failCalls === 1) return okJson({ errorCode: 500, message: 'temp' })
+    return okJson({ content: [] })
+  }
+  await assert.rejects(() => search(['retry'], { fetch: flaky, cacheTtlS: 120 }), /UpstreamError/)
+  await search(['retry'], { fetch: flaky, cacheTtlS: 120 })
+  assert.equal(failCalls, 2)
+})
+
+test('composeUrl never falls back to broken short question url and html2text strips tags', () => {
+  assert.equal(composeUrl('question', 'Q1', []), null)
+  assert.equal(html2text('<script>x</script><p>Hello &amp; <b>World</b></p>'), 'Hello & World')
+})
