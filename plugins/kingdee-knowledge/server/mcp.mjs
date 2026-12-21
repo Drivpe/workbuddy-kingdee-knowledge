@@ -18,7 +18,7 @@ async function handle(req) {
                 result: {
                     protocolVersion: typeof params?.protocolVersion === 'string' ? params.protocolVersion : '2024-11-05',
                     capabilities: { tools: {} },
-                    serverInfo: { name: 'workbuddy-kingdee-knowledge', version: '1.1.0' },
+                    serverInfo: { name: 'workbuddy-kingdee-knowledge', version: '1.1.1' },
                 },
             });
         }

@@ -1,6 +1,10 @@
 # 金蝶云社区检索 · WorkBuddy
 
-输入 `/kingdee-knowledge 星空旗舰版凭证审核怎么配置？`，让 WorkBuddy 先检索金蝶云社区，再读原文、附链接回答。需要 Node.js 22+，无需金蝶账号或 API Key。检索词会发往 `vip.kingdee.com`，请先脱敏。
+输入 `/kingdee-knowledge 凭证审核怎么配置？`，让 WorkBuddy 先检索金蝶云社区，再读原文、附链接回答。需要 Node.js 22+，无需金蝶账号或 API Key。检索词会发往 `vip.kingdee.com`，请先脱敏。
+
+提问或追问时无需提供版本。未明确指定产品线时，AI 省略 `product`，沿用连接器的 `KINGDEE_DEFAULT_PRODUCT_ID`（初始值 `93`，星空旗舰版），不猜测或追问产品线和版本。明确指定产品线只影响本次检索，不改设置。只有明确要求跨线检索才传 `product: 0`，设置为 `0` 时省略参数也会跨线检索。
+
+检索范围以返回的 `product` 为准。结果不足时在同一范围内换词重搜，仍不足就如实说明。文章标了多个产品时，按原文核对适用范围。
 
 ## 让 WorkBuddy 帮你安装（桌面端）
 
@@ -44,7 +48,7 @@ codebuddy plugin marketplace add Drivpe/workbuddy-kingdee-knowledge
 codebuddy plugin install kingdee-knowledge@workbuddy-kingdee-knowledge
 ```
 
-新会话中使用 `/kingdee-knowledge:search 星空旗舰版凭证审核`。市场版包含独立的 [命令、技能和本地 MCP 服务](plugins/kingdee-knowledge/README.md)，通过 `node` 直接启动，运行时无需从 GitHub 拉包。
+新会话中使用 `/kingdee-knowledge:search 凭证审核`。市场版包含独立的 [命令、技能和本地 MCP 服务](plugins/kingdee-knowledge/README.md)，通过 `node` 直接启动，运行时无需从 GitHub 拉包。
 
 ## 开发验证
 
