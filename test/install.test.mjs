@@ -27,8 +27,13 @@ test('marketplace ships a skill and an explicit slash command, not just MCP tool
   const manifest = json(join(plugin, '.codebuddy-plugin/plugin.json'))
   assert.equal(manifest.name, name)
   assert.equal(manifest.version, entry.version)
-  assert.match(readFileSync(join(plugin, 'skills', name, 'SKILL.md'), 'utf8'), /^name: kingdee-knowledge\r?$/m)
-  assert.match(readFileSync(join(plugin, 'commands/search.md'), 'utf8'), /\$ARGUMENTS/)
+  const skill = readFileSync(join(plugin, 'skills', name, 'SKILL.md'), 'utf8')
+  const command = readFileSync(join(plugin, 'commands/search.md'), 'utf8')
+  assert.match(skill, /^name: kingdee-knowledge\r?$/m)
+  assert.match(command, /\$ARGUMENTS/)
+  assert.doesNotMatch(command, /^argument-hint:.*版本/m)
+  assert.match(skill, /不询问产品线或版本/)
+  assert.doesNotMatch(skill, /不传即 93|指定产品线未召回时使用/)
 })
 
 test('desktop installation is self-contained, repeatable and preserves other connectors', t => {
@@ -52,7 +57,9 @@ test('desktop installation is self-contained, repeatable and preserves other con
   const proc = spawnSync(server.command, server.args, { cwd: dir, encoding: 'utf8', timeout: 5000,
     input: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' })
   assert.equal(proc.status, 0, proc.stderr)
-  assert.deepEqual(JSON.parse(proc.stdout).result.tools.map(t => t.name), ['kingdee_search', 'kingdee_read'])
+  const { tools } = JSON.parse(proc.stdout).result
+  assert.deepEqual(tools.map(t => t.name), ['kingdee_search', 'kingdee_read'])
+  assert.match(tools[0].inputSchema.properties.product.description, /省略/)
 })
 
 test('conflicts and invalid configuration stop before touching the profile', t => {
