@@ -6,7 +6,7 @@
       "name": "kingdee-knowledge",
       "source": "./plugins/kingdee-knowledge",
       "description": "金蝶云社区检索与全文读取：打包 kingdee_search / kingdee_read 两个 MCP 工具与 kingdee-knowledge 检索规范技能，零账号、无需授权。",
-      "version": "1.1.0"
+      "version": "1.1.1"
     }
   ]
 }
