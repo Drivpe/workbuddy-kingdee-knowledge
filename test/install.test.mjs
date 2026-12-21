@@ -32,8 +32,11 @@ test('marketplace ships a skill and an explicit slash command, not just MCP tool
   assert.match(skill, /^name: kingdee-knowledge\r?$/m)
   assert.match(command, /\$ARGUMENTS/)
   assert.doesNotMatch(command, /^argument-hint:.*版本/m)
-  assert.match(skill, /不询问产品线或版本/)
-  assert.doesNotMatch(skill, /不传即 93|指定产品线未召回时使用/)
+  for (const text of [skill, command]) {
+    assert.match(text, /不询问产品线或版本/)
+    assert.match(text, /搜不到.*时可自行换线/)
+  }
+  assert.match(skill, /product: 0.*无需用户确认/)
 })
 
 test('desktop installation is self-contained, repeatable and preserves other connectors', t => {
@@ -59,7 +62,10 @@ test('desktop installation is self-contained, repeatable and preserves other con
   assert.equal(proc.status, 0, proc.stderr)
   const { tools } = JSON.parse(proc.stdout).result
   assert.deepEqual(tools.map(t => t.name), ['kingdee_search', 'kingdee_read'])
-  assert.match(tools[0].inputSchema.properties.product.description, /省略/)
+  const product = tools[0].inputSchema.properties.product.description
+  assert.match(product, /省略/)
+  assert.match(product, /不询问产品线或版本/)
+  assert.match(product, /搜不到.*时可自行换线/)
 })
 
 test('conflicts and invalid configuration stop before touching the profile', t => {
