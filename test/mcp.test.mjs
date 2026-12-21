@@ -52,7 +52,7 @@ test('bundled server handles initialize, ping, tools/list, and tools/call errors
 test('MCP search uses the configured product again after a one-off override', () => {
   const server = fileURLToPath(new URL('../plugins/kingdee-knowledge/server/mcp.mjs', import.meta.url))
   const offline = 'data:text/javascript,globalThis.fetch = async () => Response.json({ content: [] })'
-  const calls = [{}, { product: 0 }, {}].map((args, id) => JSON.stringify({
+  const calls = [{}, { product: 1 }, { product: 0 }, {}].map((args, id) => JSON.stringify({
     jsonrpc: '2.0', id, method: 'tools/call',
     params: { name: 'kingdee_search', arguments: { keywords: ['凭证审核'], ...args } },
   }))
@@ -62,5 +62,5 @@ test('MCP search uses the configured product again after a one-off override', ()
   })
   assert.equal(proc.status, 0, proc.stderr)
   const replies = proc.stdout.trim().split('\n').map(line => JSON.parse(line)).sort((a, b) => a.id - b.id)
-  assert.deepEqual(replies.map(r => JSON.parse(r.result.content[0].text).product), [87, 0, 87])
+  assert.deepEqual(replies.map(r => JSON.parse(r.result.content[0].text).product), [87, 1, 0, 87])
 })
