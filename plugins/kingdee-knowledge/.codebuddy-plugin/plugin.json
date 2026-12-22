@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kingdee-knowledge",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "金蝶云社区检索与全文读取：打包 kingdee_search / kingdee_read 两个 MCP 工具与 kingdee-knowledge 检索规范技能，零账号、无需授权。",
   "author": {
     "name": "Drivpe",

@@ -107,11 +107,10 @@ test('read question sorts adopted first, expands details, and clips by maxChars'
   assert.equal(res.truncated, 'upstream_error')
   assert.match(res.answersError, /UpstreamError 500/)
 
-  const clipped = await read('Q9', 'question', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 120 })
-  assert.equal(clipped.charTruncated, true)
+  await assert.rejects(read('Q9', 'question', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 120 }), RangeError)
 })
 
-test('read question preserves question and bestAnswer when page-1 answers fetch fails', async () => {
+test('read question preserves the accepted answer when the answers page fails', async () => {
   clearCache()
   const fakeFetch = async (url) => {
     if (url.endsWith('/api/questions/Q10')) {
@@ -128,9 +127,9 @@ test('read question preserves question and bestAnswer when page-1 answers fetch 
   const res = await read('Q10', 'question', { fetch: fakeFetch, cacheTtlS: 0 })
   assert.equal(res.title, '回答页失败测试')
   assert.equal(res.contentText, '问题正文')
-  assert.equal(res.bestAnswer?.id, 'B1')
+  assert.equal(res.bestAnswerId, 'B1')
   assert.equal(res.url, 'https://vip.kingdee.com/questions/Q10/answers/B1')
-  assert.deepEqual(res.answers, [])
+  assert.deepEqual(res.answers.map(a => a.contentText), ['最佳回答'])
   assert.equal(res.truncated, 'upstream_error')
   assert.match(res.answersError, /UpstreamError 503/)
 })
@@ -156,12 +155,13 @@ test('read supports knowledge and article kinds with charTruncated', async () =>
     }
     throw new Error(`unexpected url: ${url}`)
   }
-  const k = await read('K1', 'knowledge', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 80 })
+  const k = await read('K1', 'knowledge', { fetch: fakeFetch, cacheTtlS: 0, maxChars: 280 })
   assert.equal(k.type, 'knowledge')
   assert.equal(k.url, 'https://vip.kingdee.com/knowledge/K1')
   assert.deepEqual(k.products, ['星空旗舰版'])
   assert.equal(k.charTruncated, true)
-  assert.ok(k.contentText.length <= 80)
+  assert.ok(k.contentText.length > 0)
+  assert.ok(JSON.stringify(k).length <= 280)
 
   const a = await read('AR1', 'article', { fetch: fakeFetch, cacheTtlS: 0 })
   assert.equal(a.type, 'article')

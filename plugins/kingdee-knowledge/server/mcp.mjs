@@ -18,7 +18,7 @@ async function handle(req) {
                 result: {
                     protocolVersion: typeof params?.protocolVersion === 'string' ? params.protocolVersion : '2024-11-05',
                     capabilities: { tools: {} },
-                    serverInfo: { name: 'workbuddy-kingdee-knowledge', version: '1.1.2' },
+                    serverInfo: { name: 'workbuddy-kingdee-knowledge', version: '1.2.0' },
                 },
             });
         }
@@ -33,10 +33,15 @@ async function handle(req) {
                 let data;
                 if (name === 'kingdee_search') {
                     const product = args.product ?? envNum('KINGDEE_DEFAULT_PRODUCT_ID', 93);
-                    data = await search(args.keywords, { product, cacheTtlS });
+                    data = await search(args.keywords, { product, cacheTtlS, limit: args.limit, offset: args.offset });
                 }
                 else if (name === 'kingdee_read') {
-                    data = await read(args.id, args.kind, { cacheTtlS, maxChars: envNum('KINGDEE_READ_MAX_CHARS', 16000) });
+                    const cap = envNum('KINGDEE_READ_MAX_CHARS', 16000);
+                    if (args.maxChars !== undefined && (!Number.isSafeInteger(args.maxChars) || args.maxChars < 1)) {
+                        throw new RangeError('maxChars must be positive');
+                    }
+                    const maxChars = cap > 0 ? Math.min(cap, args.maxChars ?? cap) : args.maxChars ?? cap;
+                    data = await read(args.id, args.kind, { cacheTtlS, maxChars, offset: args.offset, answerLimit: args.answerLimit });
                 }
                 else {
                     return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool: ${name}` } });

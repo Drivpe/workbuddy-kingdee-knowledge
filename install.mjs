@@ -25,7 +25,7 @@ function install() {
   }
 
   const changes = new Map()
-  for (const file of ['core.mjs', 'tools.mjs', 'mcp.mjs']) {
+  for (const file of ['content.mjs', 'page.mjs', 'core.mjs', 'tools.mjs', 'mcp.mjs']) {
     changes.set(`servers/${name}/${file}`, read(new URL(`server/${file}`, plugin)))
   }
   changes.set(`skills/${name}/SKILL.md`, read(new URL(`skills/${name}/SKILL.md`, plugin)))

@@ -1,0 +1,66 @@
+name: Sync DSH and test WorkBuddy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workbuddy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: workbuddy
+          persist-credentials: false
+      - name: Use the pinned DSH revision for pull requests
+        if: github.event_name == 'pull_request'
+        id: upstream
+        run: |
+          revision=$(<dsh-revision)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Drivpe/dsh-kingdee-knowledge
+          ref: ${{ steps.upstream.outputs.revision || 'main' }}
+          path: dsh
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - name: Sync shared files, build and test
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm sync:dsh ../dsh
+          pnpm build
+          git status --short
+          pnpm test
+      - name: Check committed files on pull requests
+        if: github.event_name == 'pull_request'
+        run: test -z "$(git status --porcelain)"
+      - name: Push tested changes to WorkBuddy main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add dsh-revision src/{content,core,page,tools}.mts test/{content,page,read,search}.test.mjs \
+            plugins/kingdee-knowledge/{server,ai.workbuddy/assets/icon.svg,skills/kingdee-knowledge/SKILL.md}
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: sync DSH $(git -C ../dsh rev-parse --short HEAD)"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:main

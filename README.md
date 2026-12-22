@@ -2,6 +2,8 @@
 
 输入 `/kingdee-knowledge 凭证审核怎么配置？`，让 WorkBuddy 先检索金蝶云社区，再读原文、附链接回答。需要 Node.js 22+，无需金蝶账号或 API Key。检索词会发往 `vip.kingdee.com`，请先脱敏。
 
+搜索会合并多个关键词的结果，按排名排序，支持翻页。长文可续读，保留图片位置、关联链接和代码缩进。问答优先展示采纳回答，可直接引用具体回答的链接。
+
 提问或追问时无需确认产品线或版本。AI 优先查你指定的产品线，未指定时省略 `product`，使用连接器的 `KINGDEE_DEFAULT_PRODUCT_ID`（初始值 `93`，星空旗舰版）。搜不到相关结果时，AI 可以自行换线或跨线检索（`product: 0`），不会改动默认设置。如果你说“只查苍穹”，AI 就只在苍穹内检索。
 
 ## 让 WorkBuddy 帮你安装（桌面端）
@@ -59,3 +61,19 @@ CODEBUDDY_CLI="$(command -v codebuddy)" pnpm test
 ```
 
 修改 `src/` 后请一并提交 `plugins/kingdee-knowledge/server/` 的构建结果。命令发现测试使用 CLI 初始化协议，不代替桌面端界面验收。
+
+## 从 DSH 同步
+
+搜索与阅读内核、工具定义、相关测试、图标和技能正文以 [DSH 仓库](https://github.com/Drivpe/dsh-kingdee-knowledge) 为准。WorkBuddy 单独维护 MCP 入口、连接器提示、安装器、斜杠命令和版本号。不要直接编辑同步生成的文件。
+
+本地同步时，先将 DSH 仓库切到目标提交。以下命令读取该仓库的 `HEAD`，不包含未提交的修改：
+
+```sh
+pnpm sync:dsh ../dsh-kingdee-knowledge
+pnpm build
+pnpm test
+```
+
+共享文件有变化时，脚本把来源提交写入 `dsh-revision`。WorkBuddy 的 PR 按这个提交重新生成并检查差异，不会因上游继续更新而影响已有 PR。
+
+推送到本仓库 `main` 时，GitHub Actions 从 DSH 的公开 `main` 拉取最新共享代码，构建和测试通过后直接把变更提交到本仓库 `main`。不需要额外配置令牌。仅 DSH 有更新时，在 [Sync DSH and test WorkBuddy](https://github.com/Drivpe/workbuddy-kingdee-knowledge/actions/workflows/ci.yml) 选择 **Run workflow → main** 即可同步。

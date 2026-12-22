@@ -44,6 +44,9 @@ test('bundled server handles initialize, ping, tools/list, and tools/call errors
   assert.deepEqual(byId.get(2).result, {})
   assert.deepEqual(byId.get(3).result.tools.map(t => t.name), ['kingdee_search', 'kingdee_read'])
   assert.deepEqual(byId.get(3).result.tools.map(t => t.inputSchema.required), [['keywords'], ['id', 'kind']])
+  assert.deepEqual(byId.get(3).result.tools.map(t => Object.keys(t.inputSchema.properties).sort()), [
+    ['keywords', 'limit', 'offset', 'product'], ['answerLimit', 'id', 'kind', 'maxChars', 'offset'],
+  ])
   assert.equal(byId.get(4).result.isError, true)
   assert.match(byId.get(4).result.content[0].text, /TooManyKeywords/)
   assert.equal(byId.get(5).error.code, -32602)
@@ -63,4 +66,38 @@ test('MCP search uses the configured product again after a one-off override', ()
   assert.equal(proc.status, 0, proc.stderr)
   const replies = proc.stdout.trim().split('\n').map(line => JSON.parse(line)).sort((a, b) => a.id - b.id)
   assert.deepEqual(replies.map(r => JSON.parse(r.result.content[0].text).product), [87, 1, 0, 87])
+})
+
+test('MCP forwards pagination and answer limits and enforces the configured read cap', () => {
+  const server = fileURLToPath(new URL('../plugins/kingdee-knowledge/server/mcp.mjs', import.meta.url))
+  const offline = `globalThis.fetch = async url => {
+    if (url.includes('/api/search?')) return Response.json({ content: ['1','2','3'].map(id => ({ 'entity-type': 'Article', id })) })
+    if (url.includes('/questions/Q/answers')) return Response.json({ content: [{id:'A'}, {id:'B'}] })
+    if (url.endsWith('/questions/Q')) return Response.json({ answers: 2 })
+    if (url.includes('/api/answers/')) return Response.json({ content: '回答' })
+    return Response.json({ content: '开头' + '正文'.repeat(1000) })
+  }`
+  const article = { kind: 'article', id: '2' }
+  const requests = [
+    ['kingdee_search', { keywords: ['测试'], limit: 1, offset: 1 }],
+    ['kingdee_read', { ...article, maxChars: 400 }],
+    ['kingdee_read', { ...article, maxChars: 5000, offset: 2 }],
+    ['kingdee_read', { kind: 'question', id: 'Q', answerLimit: 1 }],
+    ['kingdee_read', { ...article, maxChars: 0 }],
+  ].map(([name, args], id) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }))
+  const proc = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(offline)}`, server], {
+    env: { ...process.env, KINGDEE_READ_MAX_CHARS: '800' },
+    input: requests.join('\n') + '\n', encoding: 'utf8', timeout: 5000,
+  })
+  assert.equal(proc.status, 0, proc.stderr)
+  const replies = proc.stdout.trim().split('\n').map(line => JSON.parse(line)).sort((a, b) => a.id - b.id)
+  const [search, first, second, question] = replies.slice(0, 4).map(r => JSON.parse(r.result.content[0].text))
+  assert.deepEqual(search.results.map(r => r.id), ['2'])
+  assert.equal(search.nextOffset, 2)
+  assert.ok(first.contentText.startsWith('开头') && JSON.stringify(first).length <= 400)
+  assert.ok(second.contentText.startsWith('正文') && JSON.stringify(second).length <= 800)
+  assert.equal(second.nextOffset, 2 + second.contentText.length)
+  assert.deepEqual(question.answers.map(a => a.id), ['A'])
+  assert.equal(replies[4].result.isError, true)
+  assert.match(replies[4].result.content[0].text, /maxChars/)
 })
