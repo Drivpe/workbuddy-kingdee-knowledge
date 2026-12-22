@@ -74,6 +74,6 @@ pnpm build
 pnpm test
 ```
 
-共享文件有变化时，脚本把来源提交写入 `dsh-revision`。WorkBuddy 的 PR 按这个提交重新生成并检查差异，不会因上游继续更新而影响已有 PR。
+DSH 的 `main` 分支更新共享文件时，[Sync WorkBuddy](https://github.com/Drivpe/dsh-kingdee-knowledge/actions/workflows/sync-workbuddy.yml) 自动构建并测试 WorkBuddy。测试通过且有差异时，独立发布任务使用专用 Deploy Key 直接推送到本仓库 `main`。没有定时轮询。若两边同时提交导致推送被拒绝，可在 DSH 重新运行该工作流。
 
-推送到本仓库 `main` 时，GitHub Actions 从 DSH 的公开 `main` 拉取最新共享代码，构建和测试通过后直接把变更提交到本仓库 `main`。不需要额外配置令牌。仅 DSH 有更新时，在 [Sync DSH and test WorkBuddy](https://github.com/Drivpe/workbuddy-kingdee-knowledge/actions/workflows/ci.yml) 选择 **Run workflow → main** 即可同步。
+脚本将来源提交写入 `dsh-revision`。本仓库的 [CI](https://github.com/Drivpe/workbuddy-kingdee-knowledge/actions/workflows/ci.yml) 按该提交重新生成并检查代码、构建产物和测试，只读验证，不会反向推送。
